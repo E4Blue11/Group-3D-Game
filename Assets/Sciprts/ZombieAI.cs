@@ -21,6 +21,14 @@ public class ZombieAI : MonoBehaviour
     public float attackHitDelay = 0.5f;
     public float hitRangeBonus = 0.5f;
 
+    [Header("Sounds")]
+    public AudioSource audioSource;
+    public AudioClip[] groanSounds;            // random zombie noises
+    public AudioClip attackSound;
+    public float minGroanTime = 3f;
+    public float maxGroanTime = 8f;
+
+    private float groanTimer;
     private Transform player;
     private PlayerHealth playerHealth;
     private NavMeshAgent agent;
@@ -40,6 +48,12 @@ public class ZombieAI : MonoBehaviour
 
         if (animator == null)
             animator = GetComponentInChildren<Animator>();
+
+        if (audioSource == null)
+            audioSource = GetComponent<AudioSource>();
+
+        // random start so all zombies dont groan at the same time
+        groanTimer = Random.Range(minGroanTime, maxGroanTime);
 
         // find the player
         GameObject playerObject =
@@ -105,6 +119,7 @@ public class ZombieAI : MonoBehaviour
         }
 
         UpdateAnimator(attackSpeed);
+        UpdateGroans(distance);
     }
 
     void StartAttack()
@@ -115,6 +130,34 @@ public class ZombieAI : MonoBehaviour
 
         if (animator != null)
             animator.SetTrigger(AttackParam);
+
+        if (audioSource != null && attackSound != null)
+            audioSource.PlayOneShot(attackSound);
+    }
+
+    void UpdateGroans(float distance)
+    {
+        if (audioSource == null || groanSounds == null || groanSounds.Length == 0)
+            return;
+
+        // only groan when chasing the player
+        if (distance > detectionRange)
+            return;
+
+        groanTimer -= Time.deltaTime;
+
+        if (groanTimer <= 0f)
+        {
+            AudioClip clip = groanSounds[Random.Range(0, groanSounds.Length)];
+
+            if (clip != null)
+            {
+                audioSource.pitch = Random.Range(0.85f, 1.1f);
+                audioSource.PlayOneShot(clip);
+            }
+
+            groanTimer = Random.Range(minGroanTime, maxGroanTime);
+        }
     }
 
     // called by the timer or by the animation event
