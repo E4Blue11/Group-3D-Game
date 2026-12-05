@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 using TMPro;
 
 public enum WeaponType
@@ -29,25 +30,80 @@ public class PlayerShooting : MonoBehaviour
     [Header("UI")]
     public TMP_Text ammoText;
 
+    [Header("Muzzle Flash")]
+    public Transform muzzlePoint;               // empty object at the end of the gun
+    public ParticleSystem muzzleFlashParticles;
+    public Light muzzleLight;
+    public float muzzleLightDuration = 0.05f;
+
+    [Header("Impact Effects")]
+    public GameObject bloodImpactPrefab;        // when we hit a zombie
+    public GameObject wallImpactPrefab;         // when we hit a wall or something else
+    public float impactLifetime = 1.5f;
+
+    [Header("Bullet Tracer")]
+    public LineRenderer tracer;                 
+    public float tracerDuration = 0.03f;
+
+    [Header("Sounds")]
+    public AudioSource audioSource;
+    public AudioClip pistolShotSound;
+    public AudioClip rifleShotSound;
+    public AudioClip shotgunShotSound;
+    public AudioClip reloadSound;
+    [Range(0f, 0.3f)] public float pitchVariation = 0.08f;
+
+    [Header("Camera Kick")]
+    public float kickAmount = 0.04f;
+    public float kickRecoverySpeed = 12f;
+
+    [Header("Hit Marker")]
+    public Image hitMarker;                    
+    public float hitMarkerDuration = 0.1f;
+
+    private float muzzleLightTimer;
+    private float tracerTimer;
+    private float hitMarkerTimer;
+    private Vector3 cameraStartLocalPos;
+    private Vector3 cameraKickOffset;
+
     private float nextFireTime;
     private bool isReloading;
     private float reloadTimer;
 
     void Start()
     {
-        // Find the player camera
+        // find the player camera
         if (playerCamera == null)
             playerCamera = GetComponentInChildren<Camera>();
+
+        if (audioSource == null)
+            audioSource = GetComponent<AudioSource>();
+
+        if (playerCamera != null)
+            cameraStartLocalPos = playerCamera.transform.localPosition;
+
+        // turn off effects at start
+        if (muzzleLight != null)
+            muzzleLight.enabled = false;
+
+        if (tracer != null)
+            tracer.enabled = false;
+
+        if (hitMarker != null)
+            hitMarker.enabled = false;
 
         EquipWeapon(WeaponType.Pistol);
     }
 
     void Update()
     {
+        UpdateEffectTimers();
+
         if (Keyboard.current == null || Mouse.current == null)
             return;
 
-        // Switch to pistol when out of ammo
+        // switch to pistol when out of ammo
         if (currentWeapon != WeaponType.Pistol &&
             currentAmmo <= 0 &&
             reserveAmmo <= 0)
@@ -55,7 +111,7 @@ public class PlayerShooting : MonoBehaviour
             EquipWeapon(WeaponType.Pistol);
         }
 
-        // Update reload timer
+        // update reload timer
         if (isReloading)
         {
             reloadTimer -= Time.deltaTime;
@@ -66,18 +122,18 @@ public class PlayerShooting : MonoBehaviour
             return;
         }
 
-        // Reload with R
+        // reload with R
         if (Keyboard.current.rKey.wasPressedThisFrame)
             Reload();
 
-        // Automatically reload an empty magazine
+        // automatically reload an empty magazine
         if (currentAmmo <= 0)
         {
             Reload();
             return;
         }
 
-        // Shoot with left click
+        // shoot with left click
         if (Mouse.current.leftButton.isPressed &&
             Time.time >= nextFireTime &&
             Cursor.lockState == CursorLockMode.Locked)
@@ -86,25 +142,183 @@ public class PlayerShooting : MonoBehaviour
         }
     }
 
+    void LateUpdate()
+    {
+        // camera recoil, using position bc PlayerMovement already changes the rotation
+        if (playerCamera == null)
+            return;
+
+        cameraKickOffset = Vector3.Lerp(
+            cameraKickOffset,
+            Vector3.zero,
+            kickRecoverySpeed * Time.deltaTime
+        );
+
+        playerCamera.transform.localPosition =
+            cameraStartLocalPos + cameraKickOffset;
+    }
+
     void Shoot()
     {
         currentAmmo--;
         nextFireTime = Time.time + fireRate;
         UpdateAmmoUI();
 
-        // Shoot from the center of the camera
+        PlayShootEffects();
+
+        // shoot from the center of the camera
         Ray ray = playerCamera.ViewportPointToRay(
             new Vector3(0.5f, 0.5f, 0f)
         );
 
-        // Check if the bullet hits something
+        // where the tracer ends if we miss
+        Vector3 endPoint = ray.origin + ray.direction * range;
+
+        // check if the bullet hits something
         if (Physics.Raycast(ray, out RaycastHit hit, range))
         {
+            endPoint = hit.point;
+
             ZombieHealth zombie =
                 hit.collider.GetComponentInParent<ZombieHealth>();
 
             if (zombie != null)
+            {
+                // make the zombie flash red (before damage in case it dies)
+                ZombieHitFlash flash =
+                    zombie.GetComponent<ZombieHitFlash>();
+
+                if (flash != null)
+                    flash.Flash();
+
+                SpawnImpact(bloodImpactPrefab, hit);
+                ShowHitMarker();
+
                 zombie.TakeDamage(damage);
+            }
+            else
+            {
+                SpawnImpact(wallImpactPrefab, hit);
+            }
+        }
+
+        ShowTracer(endPoint);
+    }
+
+    void PlayShootEffects()
+    {
+        // muzzle flash
+        if (muzzleFlashParticles != null)
+            muzzleFlashParticles.Play();
+
+        // light flash for a short time
+        if (muzzleLight != null)
+        {
+            muzzleLight.enabled = true;
+            muzzleLightTimer = muzzleLightDuration;
+        }
+
+        // play the right gun sound
+        AudioClip clip = pistolShotSound;
+
+        if (currentWeapon == WeaponType.AssaultRifle)
+            clip = rifleShotSound;
+        else if (currentWeapon == WeaponType.Shotgun)
+            clip = shotgunShotSound;
+
+        PlaySound(clip);
+
+        // recoil (shotgun kicks more)
+        float kick = kickAmount;
+
+        if (currentWeapon == WeaponType.Shotgun)
+            kick *= 2.5f;
+
+        cameraKickOffset += new Vector3(
+            Random.Range(-kick, kick) * 0.3f,
+            Random.Range(0f, kick) * 0.3f,
+            -kick
+        );
+    }
+
+    void SpawnImpact(GameObject prefab, RaycastHit hit)
+    {
+        if (prefab == null)
+            return;
+
+        // spawn the effect facing out of the surface
+        GameObject impact = Instantiate(
+            prefab,
+            hit.point + hit.normal * 0.01f,
+            Quaternion.LookRotation(hit.normal)
+        );
+
+        // blood follows the zombie
+        if (hit.collider.GetComponentInParent<ZombieHealth>() != null)
+            impact.transform.SetParent(hit.collider.transform);
+
+        Destroy(impact, impactLifetime);
+    }
+
+    void ShowTracer(Vector3 endPoint)
+    {
+        if (tracer == null)
+            return;
+
+        Vector3 start = muzzlePoint != null
+            ? muzzlePoint.position
+            : playerCamera.transform.position;
+
+        tracer.positionCount = 2;
+        tracer.SetPosition(0, start);
+        tracer.SetPosition(1, endPoint);
+        tracer.enabled = true;
+        tracerTimer = tracerDuration;
+    }
+
+    void ShowHitMarker()
+    {
+        if (hitMarker == null)
+            return;
+
+        hitMarker.enabled = true;
+        hitMarkerTimer = hitMarkerDuration;
+    }
+
+    void PlaySound(AudioClip clip)
+    {
+        if (audioSource == null || clip == null)
+            return;
+
+        // random pitch so it doesn't sound the same every time
+        audioSource.pitch = 1f + Random.Range(-pitchVariation, pitchVariation);
+        audioSource.PlayOneShot(clip);
+    }
+
+    void UpdateEffectTimers()
+    {
+        if (muzzleLight != null && muzzleLight.enabled)
+        {
+            muzzleLightTimer -= Time.deltaTime;
+
+            if (muzzleLightTimer <= 0f)
+                muzzleLight.enabled = false;
+        }
+
+        if (tracer != null && tracer.enabled)
+        {
+            tracerTimer -= Time.deltaTime;
+
+            if (tracerTimer <= 0f)
+                tracer.enabled = false;
+        }
+
+        if (hitMarker != null && hitMarker.enabled)
+        {
+            hitMarkerTimer -= Time.deltaTime;
+
+            if (hitMarkerTimer <= 0f)
+                hitMarker.enabled = false;
         }
     }
 
@@ -117,7 +331,7 @@ public class PlayerShooting : MonoBehaviour
     {
         currentWeapon = weapon;
 
-        // Set weapon stats
+        // set weapon stats
         switch (currentWeapon)
         {
             case WeaponType.Pistol:
@@ -167,7 +381,7 @@ public class PlayerShooting : MonoBehaviour
         if (isReloading || currentAmmo >= magazineSize)
             return;
 
-        // Switch to pistol if the weapon has no ammo
+        // switch to pistol if the weapon has no ammo
         if (currentWeapon != WeaponType.Pistol &&
             reserveAmmo <= 0)
         {
@@ -177,11 +391,13 @@ public class PlayerShooting : MonoBehaviour
 
         isReloading = true;
         reloadTimer = reloadTime;
+
+        PlaySound(reloadSound);
     }
 
     void FinishReload()
     {
-        // Pistol has unlimited reserve ammo
+        // pistol has unlimited reserve ammo
         if (currentWeapon == WeaponType.Pistol)
         {
             currentAmmo = magazineSize;
@@ -203,7 +419,7 @@ public class PlayerShooting : MonoBehaviour
 
     public void AddAmmo(int amount)
     {
-        // Pistol does not need ammo pickups
+        // pistol does not need ammo pickups
         if (currentWeapon == WeaponType.Pistol)
             return;
 
@@ -220,7 +436,7 @@ public class PlayerShooting : MonoBehaviour
         if (ammoText == null)
             return;
 
-        // Display unlimited pistol ammo
+        // display unlimited pistol ammo
         if (currentWeapon == WeaponType.Pistol)
             ammoText.text = currentAmmo + " / ∞";
         else
