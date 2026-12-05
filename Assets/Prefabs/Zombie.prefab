@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 1009535215755758069}
   - component: {fileID: 3954629618313175361}
   - component: {fileID: -7445092739822398057}
+  - component: {fileID: -3154785266097460990}
   m_Layer: 0
   m_Name: Zombie
   m_TagString: Untagged
@@ -174,8 +175,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ZombieAI
   detectionRange: 20
   attackRange: 1.5
+  turnSpeed: 8
   attackDamage: 10
   attackCooldown: 1.5
+  animator: {fileID: 0}
+  useAnimationEvent: 0
+  attackHitDelay: 0.5
+  hitRangeBonus: 0.5
 --- !u!114 &-7445092739822398057
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -191,3 +197,17 @@ MonoBehaviour:
   flashlight: {fileID: 0}
   visibilityRange: 15
   visibilityAngle: 55
+--- !u!114 &-3154785266097460990
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6245487583569658671}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 05c19bb5bbd91274595e5c15b33a400c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieHitFlash
+  flashColor: {r: 1, g: 0.2, b: 0.2, a: 1}
+  flashDuration: 0.08
