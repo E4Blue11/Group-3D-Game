@@ -16,9 +16,15 @@ public class Sandevistan : MonoBehaviour
     public TMP_Text sandevistanText;
     public Slider sandevistanBar;
 
+    [Header("Sounds")]
+    public AudioSource audioSource;
+    public AudioClip activationSound;
+    public AudioClip deactivationSound;
+
     public bool IsActive => isActive;
 
     private bool isActive;
+    private bool deactivationPlayed;
     private float activeTimer;
     private float cooldownTimer;
 
@@ -43,6 +49,16 @@ public class Sandevistan : MonoBehaviour
         if (isActive)
         {
             activeTimer -= Time.deltaTime;
+
+            // Play deactivation sound before the ability ends
+            if (!deactivationPlayed &&
+                audioSource != null &&
+                deactivationSound != null &&
+                activeTimer <= deactivationSound.length)
+            {
+                audioSource.PlayOneShot(deactivationSound);
+                deactivationPlayed = true;
+            }
 
             if (activeTimer <= 0f)
             {
@@ -75,13 +91,17 @@ public class Sandevistan : MonoBehaviour
     {
         isActive = true;
         activeTimer = duration;
+        deactivationPlayed = false;
 
-        // Cooldown does not start yet
         cooldownTimer = 0f;
 
         originalSpeeds.Clear();
 
         SlowZombies();
+
+        // Play activation sound
+        if (audioSource != null && activationSound != null)
+            audioSource.PlayOneShot(activationSound);
     }
 
     void SlowZombies()
@@ -112,7 +132,7 @@ public class Sandevistan : MonoBehaviour
 
         RestoreZombieSpeeds();
 
-        // Begin the full cooldown after activation ends
+        // Start cooldown after the ability ends
         cooldownTimer = cooldown;
     }
 
@@ -135,7 +155,6 @@ public class Sandevistan : MonoBehaviour
 
         if (isActive)
         {
-            // Active timer drains from full to empty
             sandevistanText.text =
                 "SANDEVISTAN — ACTIVE " +
                 Mathf.CeilToInt(activeTimer) + "s";
@@ -145,7 +164,6 @@ public class Sandevistan : MonoBehaviour
         }
         else if (cooldownTimer > 0f)
         {
-            // Cooldown starts at 20 seconds
             sandevistanText.text =
                 "SANDEVISTAN — " +
                 Mathf.CeilToInt(cooldownTimer) + "s";
@@ -155,7 +173,6 @@ public class Sandevistan : MonoBehaviour
         }
         else
         {
-            // Ability is ready
             sandevistanText.text =
                 "SANDEVISTAN — READY";
 
@@ -170,5 +187,8 @@ public class Sandevistan : MonoBehaviour
             isActive = false;
             RestoreZombieSpeeds();
         }
+
+        if (audioSource != null)
+            audioSource.Stop();
     }
 }

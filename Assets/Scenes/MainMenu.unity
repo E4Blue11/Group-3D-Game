@@ -1152,7 +1152,9 @@ MonoBehaviour:
     Flashlight reveals enemies hiding in the darkness.
 
 
-    Red warning indicators show the general direction of nearby threats, even when you can''t see them.
+    Use Sandevistan to slow down enemies for 7 seconds.
+
+    The ability has a 20-second cooldown.
 
 
     Survive incoming waves and collect weapons, health, and ammo to stay alive.'
