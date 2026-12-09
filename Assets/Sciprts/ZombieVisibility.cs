@@ -6,6 +6,7 @@ public class ZombieVisibility : MonoBehaviour
     public Transform flashlight;
     public float visibilityRange = 15f;
     public float visibilityAngle = 55f;
+    public float closeRange = 3f;              // zombies this close are always visible
 
     private Renderer[] zombieRenderers;
 
@@ -30,10 +31,25 @@ public class ZombieVisibility : MonoBehaviour
         if (flashlight == null)
             return;
 
-        Vector3 direction =
-            transform.position + Vector3.up -
-            flashlight.position;
+        // check feet, chest and head so close zombies dont get missed
+        bool inFlashlight =
+            IsLit(transform.position + Vector3.up * 0.2f) ||
+            IsLit(transform.position + Vector3.up * 1f) ||
+            IsLit(transform.position + Vector3.up * 1.7f);
 
+        // always show zombies that are right next to the player
+        Vector3 flat = transform.position - flashlight.position;
+        flat.y = 0f;
+
+        if (flat.magnitude <= closeRange)
+            inFlashlight = true;
+
+        SetVisible(inFlashlight);
+    }
+
+    bool IsLit(Vector3 point)
+    {
+        Vector3 direction = point - flashlight.position;
         float distance = direction.magnitude;
 
         float angle = Vector3.Angle(
@@ -41,25 +57,20 @@ public class ZombieVisibility : MonoBehaviour
             direction
         );
 
-        bool inFlashlight =
-            distance <= visibilityRange &&
-            angle <= visibilityAngle / 2f;
+        if (distance > visibilityRange || angle > visibilityAngle / 2f)
+            return false;
 
         // Check if walls block the flashlight
-        if (inFlashlight)
+        if (Physics.Raycast(
+            flashlight.position,
+            direction.normalized,
+            out RaycastHit hit,
+            distance))
         {
-            if (Physics.Raycast(
-                flashlight.position,
-                direction.normalized,
-                out RaycastHit hit,
-                distance))
-            {
-                inFlashlight =
-                    hit.collider.GetComponentInParent<ZombieVisibility>() == this;
-            }
+            return hit.collider.GetComponentInParent<ZombieVisibility>() == this;
         }
 
-        SetVisible(inFlashlight);
+        return true;
     }
 
     void SetVisible(bool visible)
