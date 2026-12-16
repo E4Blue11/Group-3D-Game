@@ -29,6 +29,7 @@ public class PlayerShooting : MonoBehaviour
 
     [Header("UI")]
     public TMP_Text ammoText;
+    public TMP_Text weaponText;
 
     [Header("Muzzle Flash")]
     public Transform muzzlePoint;               // empty object at the end of the gun
@@ -42,7 +43,7 @@ public class PlayerShooting : MonoBehaviour
     public float impactLifetime = 1.5f;
 
     [Header("Bullet Tracer")]
-    public LineRenderer tracer;                 
+    public LineRenderer tracer;
     public float tracerDuration = 0.03f;
 
     [Header("Sounds")]
@@ -374,6 +375,7 @@ public class PlayerShooting : MonoBehaviour
         nextFireTime = Time.time;
 
         UpdateAmmoUI();
+        UpdateWeaponUI();
     }
 
     void Reload()
@@ -391,6 +393,9 @@ public class PlayerShooting : MonoBehaviour
 
         isReloading = true;
         reloadTimer = reloadTime;
+
+        if (ammoText != null)
+            ammoText.text = "RELOADING...";
 
         PlaySound(reloadSound);
     }
@@ -441,5 +446,26 @@ public class PlayerShooting : MonoBehaviour
             ammoText.text = currentAmmo + " / ∞";
         else
             ammoText.text = currentAmmo + " / " + reserveAmmo;
+    }
+
+    void UpdateWeaponUI()
+    {
+        if (weaponText == null)
+            return;
+
+        switch (currentWeapon)
+        {
+            case WeaponType.Pistol:
+                weaponText.text = "PISTOL";
+                break;
+
+            case WeaponType.AssaultRifle:
+                weaponText.text = "ASSAULT RIFLE";
+                break;
+
+            case WeaponType.Shotgun:
+                weaponText.text = "SHOTGUN";
+                break;
+        }
     }
 }
