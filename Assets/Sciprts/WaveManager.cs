@@ -11,6 +11,13 @@ public class WaveManager : MonoBehaviour
     public int extraZombiesPerWave = 1;
     public float timeBetweenWaves = 3f;
 
+    [Header("Zombie Variants")]
+    public int runnerStartWave = 2;
+    [Range(0f, 1f)] public float runnerChance = 0.3f;
+
+    public int dodgerStartWave = 4;
+    [Range(0f, 1f)] public float dodgerChance = 0.25f;
+
     [Header("Zombie Difficulty")]
     public float baseZombieSpeed = 1.5f;
     public float speedIncreaseEveryFiveWaves = 0.25f;
@@ -106,12 +113,43 @@ public class WaveManager : MonoBehaviour
                 Quaternion.identity
             );
 
+            // turn some zombies into runners or dodgers
+            float speedMultiplier = 1f;
+            ZombieVariantType variant = ChooseVariant();
+
+            if (variant != ZombieVariantType.Normal)
+            {
+                ZombieVariant zombieVariant =
+                    newZombie.AddComponent<ZombieVariant>();
+
+                zombieVariant.Setup(variant);
+                speedMultiplier = zombieVariant.SpeedMultiplier;
+            }
+
             NavMeshAgent agent =
                 newZombie.GetComponent<NavMeshAgent>();
 
             if (agent != null)
-                agent.speed = currentZombieSpeed;
+                agent.speed = currentZombieSpeed * speedMultiplier;
         }
+    }
+
+    ZombieVariantType ChooseVariant()
+    {
+        float roll = Random.value;
+
+        if (currentWave >= dodgerStartWave)
+        {
+            if (roll < dodgerChance)
+                return ZombieVariantType.Dodger;
+
+            roll -= dodgerChance;
+        }
+
+        if (currentWave >= runnerStartWave && roll < runnerChance)
+            return ZombieVariantType.Runner;
+
+        return ZombieVariantType.Normal;
     }
 
     Vector3 GetRandomSpawnPosition()

@@ -62,6 +62,10 @@ public class PlayerShooting : MonoBehaviour
     public Image hitMarker;                    
     public float hitMarkerDuration = 0.1f;
 
+    [Header("Shotgun")]
+    public int shotgunPellets = 6;
+    public float shotgunSpread = 10f;          // max angle (degrees) a pellet can go off center
+
     private float muzzleLightTimer;
     private float tracerTimer;
     private float hitMarkerTimer;
@@ -172,8 +176,32 @@ public class PlayerShooting : MonoBehaviour
             new Vector3(0.5f, 0.5f, 0f)
         );
 
+        bool hitZombie = false;
+
+        if (currentWeapon == WeaponType.Shotgun)
+        {
+            // shotgun fires several pellets in a cone, each one can hit a different zombie
+            for (int i = 0; i < shotgunPellets; i++)
+            {
+                if (FireBullet(GetSpreadRay(ray, shotgunSpread), i == 0))
+                    hitZombie = true;
+            }
+        }
+        else
+        {
+            hitZombie = FireBullet(ray, true);
+        }
+
+        if (hitZombie)
+            ShowHitMarker();
+    }
+
+    // fires one bullet (or pellet), returns true if it hit a zombie
+    bool FireBullet(Ray ray, bool useMainTracer)
+    {
         // where the tracer ends if we miss
         Vector3 endPoint = ray.origin + ray.direction * range;
+        bool hitZombie = false;
 
         // check if the bullet hits something
         if (Physics.Raycast(ray, out RaycastHit hit, range))
@@ -193,7 +221,7 @@ public class PlayerShooting : MonoBehaviour
                     flash.Flash();
 
                 SpawnImpact(bloodImpactPrefab, hit);
-                ShowHitMarker();
+                hitZombie = true;
 
                 zombie.TakeDamage(damage);
             }
@@ -203,7 +231,28 @@ public class PlayerShooting : MonoBehaviour
             }
         }
 
-        ShowTracer(endPoint);
+        if (useMainTracer)
+            ShowTracer(endPoint);
+        else
+            ShowExtraTracer(endPoint);
+
+        return hitZombie;
+    }
+
+    // random direction inside a cone around the center ray
+    Ray GetSpreadRay(Ray centerRay, float maxAngle)
+    {
+        Vector2 offset =
+            Random.insideUnitCircle * Mathf.Tan(maxAngle * Mathf.Deg2Rad);
+
+        Transform cam = playerCamera.transform;
+
+        Vector3 direction =
+            centerRay.direction +
+            cam.right * offset.x +
+            cam.up * offset.y;
+
+        return new Ray(centerRay.origin, direction.normalized);
     }
 
     void PlayShootEffects()
@@ -275,6 +324,32 @@ public class PlayerShooting : MonoBehaviour
         tracer.SetPosition(1, endPoint);
         tracer.enabled = true;
         tracerTimer = tracerDuration;
+    }
+
+    // extra tracer lines for the other shotgun pellets (copies the main tracer's look)
+    void ShowExtraTracer(Vector3 endPoint)
+    {
+        if (tracer == null)
+            return;
+
+        Vector3 start = muzzlePoint != null
+            ? muzzlePoint.position
+            : playerCamera.transform.position;
+
+        LineRenderer line =
+            new GameObject("PelletTracer").AddComponent<LineRenderer>();
+
+        line.sharedMaterial = tracer.sharedMaterial;
+        line.widthCurve = tracer.widthCurve;
+        line.widthMultiplier = tracer.widthMultiplier;
+        line.colorGradient = tracer.colorGradient;
+        line.useWorldSpace = true;
+
+        line.positionCount = 2;
+        line.SetPosition(0, start);
+        line.SetPosition(1, endPoint);
+
+        Destroy(line.gameObject, tracerDuration);
     }
 
     void ShowHitMarker()
@@ -358,13 +433,13 @@ public class PlayerShooting : MonoBehaviour
                 break;
 
             case WeaponType.Shotgun:
-                damage = 6;
+                damage = 2;                 // per pellet
                 range = 4f;
                 fireRate = 0.8f;
 
-                magazineSize = 6;
-                reserveAmmo = 24;
-                maxReserveAmmo = 24;
+                magazineSize = 8;
+                reserveAmmo = 32;
+                maxReserveAmmo = 32;
                 reloadTime = 1.8f;
                 break;
         }
