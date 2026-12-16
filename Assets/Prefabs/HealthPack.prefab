@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 7714963581082321902}
   - component: {fileID: 8822835238395785867}
   - component: {fileID: 821717857682031928}
+  - component: {fileID: 4539258676477249994}
   m_Layer: 0
   m_Name: HealthPack
   m_TagString: Untagged
@@ -155,3 +156,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HealthPickup
   healAmount: 5
   lifetime: 7
+--- !u!114 &4539258676477249994
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3971530727646873644}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26c7483e7b3f4ae0833c2af2ea4a9aac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PickupLabel
+  labelText: HEALTH
+  labelColor: {r: 0.3, g: 1, b: 0.3, a: 1}
+  height: 0.8
+  fontSize: 5

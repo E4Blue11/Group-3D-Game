@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 8177231809511140537}
   - component: {fileID: 4056845730295892356}
   - component: {fileID: 4458595567459955818}
+  - component: {fileID: 551309035849950131}
   m_Layer: 0
   m_Name: AmmoPack
   m_TagString: Untagged
@@ -155,3 +156,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AmmoPickup
   ammoAmount: 12
   lifetime: 7
+--- !u!114 &551309035849950131
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1645393552931248400}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26c7483e7b3f4ae0833c2af2ea4a9aac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PickupLabel
+  labelText: AMMO
+  labelColor: {r: 1, g: 0.85, b: 0.2, a: 1}
+  height: 0.8
+  fontSize: 5

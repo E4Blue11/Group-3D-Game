@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 6909414535335279418}
   - component: {fileID: 5947224660169131587}
   - component: {fileID: 5956515541560534935}
+  - component: {fileID: 6506422355140936908}
   m_Layer: 0
   m_Name: ShotgunPickup
   m_TagString: Untagged
@@ -155,3 +156,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeaponPickup
   weaponType: 2
   lifetime: 7
+--- !u!114 &6506422355140936908
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3616782117154878134}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26c7483e7b3f4ae0833c2af2ea4a9aac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PickupLabel
+  labelText: SHOTGUN
+  labelColor: {r: 1, g: 1, b: 1, a: 1}
+  height: 0.8
+  fontSize: 5
