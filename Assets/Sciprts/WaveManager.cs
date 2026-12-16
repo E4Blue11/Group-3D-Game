@@ -113,6 +113,16 @@ public class WaveManager : MonoBehaviour
                 Quaternion.identity
             );
 
+            // random animation timing so zombies don't walk in sync
+            Animator zombieAnimator =
+                newZombie.GetComponentInChildren<Animator>();
+
+            if (zombieAnimator != null)
+            {
+                zombieAnimator.SetFloat("CycleOffset", Random.value);
+                zombieAnimator.SetFloat("WalkSpeed", Random.Range(0.9f, 1.1f));
+            }
+
             // turn some zombies into runners or dodgers
             float speedMultiplier = 1f;
             ZombieVariantType variant = ChooseVariant();
