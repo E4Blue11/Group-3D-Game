@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 3713985458511031275}
   - component: {fileID: 4835710875766122516}
   - component: {fileID: 4287484265912196401}
+  - component: {fileID: 3544652578157295851}
   m_Layer: 0
   m_Name: RiflePickup
   m_TagString: Untagged
@@ -172,3 +173,26 @@ MonoBehaviour:
   labelColor: {r: 1, g: 1, b: 1, a: 1}
   height: 0.8
   fontSize: 5
+--- !u!114 &3544652578157295851
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8109497274286548241}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 964172483faa48f8a35b30036c0022ad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PickupModel
+  model: {fileID: 8445401694592989334, guid: 8c7ba79f8ec05794aba7ffdd3d8aba93, type: 3}
+  shape: 0
+  modelSize: 1
+  hideCube: 1
+  spinSpeed: 45
+  floatHeight: 0.5
+  bobAmount: 0.08
+  bobSpeed: 2
+  addGlow: 1
+  glowColor: {r: 1, g: 0.85, b: 0.6, a: 1}
+  glowIntensity: 0.8

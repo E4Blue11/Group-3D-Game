@@ -75,6 +75,7 @@ public class PlayerShooting : MonoBehaviour
     private float nextFireTime;
     private bool isReloading;
     private float reloadTimer;
+    private WeaponViewModel viewModel;
 
     void Start()
     {
@@ -97,6 +98,15 @@ public class PlayerShooting : MonoBehaviour
 
         if (hitMarker != null)
             hitMarker.enabled = false;
+
+        // gun model in front of the camera (added automatically if it's not on the camera)
+        if (playerCamera != null)
+        {
+            viewModel = playerCamera.GetComponentInChildren<WeaponViewModel>();
+
+            if (viewModel == null)
+                viewModel = playerCamera.gameObject.AddComponent<WeaponViewModel>();
+        }
 
         EquipWeapon(WeaponType.Pistol);
     }
@@ -170,6 +180,9 @@ public class PlayerShooting : MonoBehaviour
         UpdateAmmoUI();
 
         PlayShootEffects();
+
+        if (viewModel != null)
+            viewModel.Kick();
 
         // shoot from the center of the camera
         Ray ray = playerCamera.ViewportPointToRay(
@@ -448,6 +461,13 @@ public class PlayerShooting : MonoBehaviour
         isReloading = false;
         reloadTimer = 0f;
         nextFireTime = Time.time;
+
+        // show the right gun model and put the muzzle flash at its barrel
+        if (viewModel != null)
+        {
+            viewModel.Show(currentWeapon);
+            viewModel.MoveMuzzlePoint(muzzlePoint);
+        }
 
         UpdateAmmoUI();
         UpdateWeaponUI();

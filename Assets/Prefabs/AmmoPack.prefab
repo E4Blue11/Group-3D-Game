@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 4056845730295892356}
   - component: {fileID: 4458595567459955818}
   - component: {fileID: 551309035849950131}
+  - component: {fileID: 8666759751917787909}
   m_Layer: 0
   m_Name: AmmoPack
   m_TagString: Untagged
@@ -172,3 +173,26 @@ MonoBehaviour:
   labelColor: {r: 1, g: 0.85, b: 0.2, a: 1}
   height: 0.8
   fontSize: 5
+--- !u!114 &8666759751917787909
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1645393552931248400}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 964172483faa48f8a35b30036c0022ad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PickupModel
+  model: {fileID: 0}
+  shape: 3
+  modelSize: 1.4
+  hideCube: 1
+  spinSpeed: 45
+  floatHeight: 0.5
+  bobAmount: 0.08
+  bobSpeed: 2
+  addGlow: 1
+  glowColor: {r: 1, g: 0.85, b: 0.3, a: 1}
+  glowIntensity: 0.8

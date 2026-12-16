@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 8822835238395785867}
   - component: {fileID: 821717857682031928}
   - component: {fileID: 4539258676477249994}
+  - component: {fileID: 6885345777675313314}
   m_Layer: 0
   m_Name: HealthPack
   m_TagString: Untagged
@@ -172,3 +173,26 @@ MonoBehaviour:
   labelColor: {r: 0.3, g: 1, b: 0.3, a: 1}
   height: 0.8
   fontSize: 5
+--- !u!114 &6885345777675313314
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3971530727646873644}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 964172483faa48f8a35b30036c0022ad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PickupModel
+  model: {fileID: 0}
+  shape: 2
+  modelSize: 1.4
+  hideCube: 1
+  spinSpeed: 45
+  floatHeight: 0.5
+  bobAmount: 0.08
+  bobSpeed: 2
+  addGlow: 1
+  glowColor: {r: 0.4, g: 1, b: 0.4, a: 1}
+  glowIntensity: 0.8
