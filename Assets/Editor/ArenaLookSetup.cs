@@ -3,8 +3,8 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // Editor tool: Tools > Arena > Apply Wall Textures + Night Sky
-// Sets up the generated textures, makes the materials, puts them on the walls/cover
-// and sets the night sky. Safe to run again (it just updates everything).
+// Sets up the generated textures, makes the materials, puts them on the walls/cover/floor,
+// sets the night sky and the fog. Safe to run again (it just updates everything).
 public static class ArenaLookSetup
 {
     const string TextureFolder = "Assets/Textures/Arena/";
@@ -13,6 +13,11 @@ public static class ArenaLookSetup
     // one texture tile covers 2 x 2 meters
     static readonly Vector2 WallTiling = new Vector2(15f, 2f);   // walls are 30 x 4
     static readonly Vector2 CoverTiling = new Vector2(2f, 1f);   // cover blocks are 4 x 2
+    static readonly Vector2 FloorTiling = new Vector2(7.5f, 7.5f); // floor is 30 x 30, one tile = 4 x 4 m
+
+    // dark, thin fog so the far side of the arena fades into black
+    static readonly Color FogColor = new Color(0.015f, 0.018f, 0.025f);
+    const float FogDensity = 0.06f;
 
     [MenuItem("Tools/Arena/Apply Wall Textures + Night Sky")]
     public static void Apply()
@@ -21,12 +26,16 @@ public static class ArenaLookSetup
         SetupTexture(TextureFolder + "T_ArenaWall_Albedo.png", false);
         SetupTexture(TextureFolder + "T_ArenaWall_Normal.png", true);
         SetupSkyTexture(TextureFolder + "T_NightSky.png");
+        SetupTexture(TextureFolder + "T_ArenaFloor_Albedo.png", false);
+        SetupTexture(TextureFolder + "T_ArenaFloor_Normal.png", true);
 
         Texture2D albedo = AssetDatabase.LoadAssetAtPath<Texture2D>(TextureFolder + "T_ArenaWall_Albedo.png");
         Texture2D normal = AssetDatabase.LoadAssetAtPath<Texture2D>(TextureFolder + "T_ArenaWall_Normal.png");
         Texture2D skyTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(TextureFolder + "T_NightSky.png");
+        Texture2D floorAlbedo = AssetDatabase.LoadAssetAtPath<Texture2D>(TextureFolder + "T_ArenaFloor_Albedo.png");
+        Texture2D floorNormal = AssetDatabase.LoadAssetAtPath<Texture2D>(TextureFolder + "T_ArenaFloor_Normal.png");
 
-        if (albedo == null || normal == null || skyTexture == null)
+        if (albedo == null || normal == null || skyTexture == null || floorAlbedo == null || floorNormal == null)
         {
             Debug.LogError("ArenaLookSetup: textures not found in " + TextureFolder);
             return;
@@ -51,6 +60,10 @@ public static class ArenaLookSetup
         Material cover = GetOrCreateMaterial(MaterialFolder + "/M_ArenaCover.mat", lit);
         SetupWallMaterial(cover, albedo, normal, CoverTiling);
 
+        Material floor = GetOrCreateMaterial(MaterialFolder + "/M_ArenaFloor.mat", lit);
+        SetupWallMaterial(floor, floorAlbedo, floorNormal, FloorTiling);
+        floor.SetFloat("_Smoothness", 0.25f);   // a little shinier, like damp concrete
+
         Material sky = GetOrCreateMaterial(MaterialFolder + "/M_NightSky.mat", panoramic);
         sky.SetTexture("_MainTex", skyTexture);
         sky.SetFloat("_Mapping", 1f);       // latitude-longitude layout
@@ -64,6 +77,7 @@ public static class ArenaLookSetup
         // put the materials on the walls and cover in the open scene
         int walls = 0;
         int covers = 0;
+        int floors = 0;
 
         foreach (MeshRenderer r in Object.FindObjectsByType<MeshRenderer>())
         {
@@ -81,16 +95,29 @@ public static class ArenaLookSetup
                 r.sharedMaterial = cover;
                 covers++;
             }
+            else if (objectName == "ArenaFloor")
+            {
+                Undo.RecordObject(r, "Apply arena floor material");
+                r.sharedMaterial = floor;
+                floors++;
+            }
         }
 
         // night sky (ambient light is left alone so the arena stays dark)
         RenderSettings.skybox = sky;
         DynamicGI.UpdateEnvironment();
 
+        // fog
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogColor = FogColor;
+        RenderSettings.fogDensity = FogDensity;
+
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         AssetDatabase.SaveAssets();
 
-        Debug.Log("Arena look applied: " + walls + " walls, " + covers + " cover blocks, night sky set. Save the scene (Ctrl+S) to keep it.");
+        Debug.Log("Arena look applied: " + walls + " walls, " + covers + " cover blocks, " + floors +
+                  " floor, night sky and fog set. Save the scene (Ctrl+S) to keep it.");
     }
 
     static void SetupTexture(string path, bool isNormalMap)

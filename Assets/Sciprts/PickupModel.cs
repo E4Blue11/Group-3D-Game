@@ -28,11 +28,23 @@ public class PickupModel : MonoBehaviour
     public Color glowColor = new Color(1f, 0.85f, 0.6f);
     public float glowIntensity = 0.8f;
 
+    [Header("Despawn Blink")]
+    public float blinkDuration = 2f;          // starts blinking this long before it disappears
+
     private Transform pivot;
     private float bobOffset;
+    private float despawnTime = -1f;
+    private Renderer[] blinkRenderers;
+    private Light[] blinkLights;
 
     void Start()
     {
+        // when will this pickup disappear? (lifetime is on the pickup script)
+        float lifetime = FindLifetime();
+
+        if (lifetime > 0f)
+            despawnTime = Time.time + lifetime;
+
         // pivot that spins, the model is centered on it
         pivot = new GameObject("ModelPivot").transform;
         pivot.SetParent(transform, false);
@@ -180,8 +192,54 @@ public class PickupModel : MonoBehaviour
             Destroy(c);
     }
 
+    float FindLifetime()
+    {
+        HealthPickup health = GetComponent<HealthPickup>();
+        if (health != null) return health.lifetime;
+
+        AmmoPickup ammo = GetComponent<AmmoPickup>();
+        if (ammo != null) return ammo.lifetime;
+
+        WeaponPickup weapon = GetComponent<WeaponPickup>();
+        if (weapon != null) return weapon.lifetime;
+
+        return -1f;
+    }
+
+    void UpdateBlink()
+    {
+        if (despawnTime < 0f)
+            return;
+
+        float timeLeft = despawnTime - Time.time;
+
+        if (timeLeft > blinkDuration)
+            return;
+
+        // grab everything visible except the hidden cube (model, glow, label)
+        if (blinkRenderers == null)
+        {
+            Renderer cube = GetComponent<Renderer>();
+            blinkRenderers = System.Array.FindAll(
+                GetComponentsInChildren<Renderer>(), r => r != cube);
+            blinkLights = GetComponentsInChildren<Light>();
+        }
+
+        // blink faster as it gets closer to disappearing (3 -> 8 blinks per second)
+        float rate = Mathf.Lerp(8f, 3f, Mathf.Clamp01(timeLeft / blinkDuration));
+        bool visible = Mathf.Repeat(Time.time * rate, 1f) < 0.6f;
+
+        foreach (Renderer r in blinkRenderers)
+            if (r != null) r.enabled = visible;
+
+        foreach (Light l in blinkLights)
+            if (l != null) l.enabled = visible;
+    }
+
     void Update()
     {
+        UpdateBlink();
+
         if (pivot == null)
             return;
 

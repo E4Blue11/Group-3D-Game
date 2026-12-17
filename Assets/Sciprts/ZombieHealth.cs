@@ -30,6 +30,14 @@ public class ZombieHealth : MonoBehaviour
         if (health <= 0)
         {
             isDead = true;
+
+            // add to the score (variants are worth more)
+            if (GameHUD.Instance != null)
+            {
+                ZombieVariant variant = GetComponent<ZombieVariant>();
+                GameHUD.Instance.AddKill(variant != null ? variant.Type : ZombieVariantType.Normal);
+            }
+
             TryDropItem();
             Destroy(gameObject);
         }

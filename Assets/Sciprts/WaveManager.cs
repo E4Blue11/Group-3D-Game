@@ -9,7 +9,7 @@ public class WaveManager : MonoBehaviour
 
     public int startingZombies = 4;
     public int extraZombiesPerWave = 1;
-    public float timeBetweenWaves = 3f;
+    public float timeBetweenWaves = 3f;        // also the countdown length
 
     [Header("Zombie Variants")]
     public int runnerStartWave = 2;
@@ -17,6 +17,8 @@ public class WaveManager : MonoBehaviour
 
     public int dodgerStartWave = 4;
     [Range(0f, 1f)] public float dodgerChance = 0.25f;
+
+    public int bruteEveryWaves = 5;            // wave 5 gets 1 brute, wave 10 gets 2, ...
 
     [Header("Zombie Difficulty")]
     public float baseZombieSpeed = 1.5f;
@@ -35,6 +37,7 @@ public class WaveManager : MonoBehaviour
     private int currentWave = 1;
     private bool waitingForNextWave;
     private float waveTimer;
+    private GameHUD hud;
 
     public int CurrentWave => currentWave;
 
@@ -46,6 +49,12 @@ public class WaveManager : MonoBehaviour
 
         if (playerObject != null)
             player = playerObject.transform;
+
+        // score, banners and damage feedback (made automatically if it's not in the scene)
+        hud = GameHUD.Instance;
+
+        if (hud == null)
+            hud = new GameObject("GameHUD").AddComponent<GameHUD>();
 
         UpdateWaveUI();
         SpawnWave();
@@ -60,6 +69,9 @@ public class WaveManager : MonoBehaviour
             waitingForNextWave = true;
             waveTimer = timeBetweenWaves;
 
+            if (hud != null)
+                hud.WaveCleared(currentWave);
+
             Debug.Log("Wave cleared!");
         }
 
@@ -67,6 +79,10 @@ public class WaveManager : MonoBehaviour
         if (waitingForNextWave)
         {
             waveTimer -= Time.deltaTime;
+
+            // countdown banner
+            if (hud != null)
+                hud.ShowCountdown(currentWave, Mathf.CeilToInt(Mathf.Max(waveTimer, 0f)));
 
             if (waveTimer <= 0f)
             {
@@ -79,12 +95,20 @@ public class WaveManager : MonoBehaviour
         }
     }
 
+    bool IsBruteWave(int wave)
+    {
+        return bruteEveryWaves > 0 && wave % bruteEveryWaves == 0;
+    }
+
     void SpawnWave()
     {
         // Calculate zombies for this wave
         int zombiesThisWave =
             startingZombies +
             (currentWave - 1) * extraZombiesPerWave;
+
+        int brutesThisWave =
+            IsBruteWave(currentWave) ? currentWave / bruteEveryWaves : 0;
 
         // Increase zombie speed every five waves
         int speedIncreaseCount = currentWave / 5;
@@ -99,49 +123,69 @@ public class WaveManager : MonoBehaviour
             currentWave +
             " with " +
             zombiesThisWave +
-            " zombies."
+            " zombies and " +
+            brutesThisWave +
+            " brutes."
         );
+
+        // "WAVE 5" banner
+        if (hud != null)
+        {
+            string subtitle = "";
+
+            if (brutesThisWave == 1)
+                subtitle = "A BRUTE IS COMING";
+            else if (brutesThisWave > 1)
+                subtitle = brutesThisWave + " BRUTES ARE COMING";
+
+            hud.ShowBanner("WAVE " + currentWave, subtitle, 2.5f);
+        }
 
         // Spawn zombies on the NavMesh
         for (int i = 0; i < zombiesThisWave; i++)
+            SpawnZombie(ChooseVariant(), currentZombieSpeed);
+
+        for (int i = 0; i < brutesThisWave; i++)
+            SpawnZombie(ZombieVariantType.Brute, currentZombieSpeed);
+    }
+
+    void SpawnZombie(ZombieVariantType variant, float zombieSpeed)
+    {
+        Vector3 spawnPosition = GetRandomSpawnPosition();
+
+        GameObject newZombie = Instantiate(
+            zombiePrefab,
+            spawnPosition,
+            Quaternion.identity
+        );
+
+        // random animation timing so zombies don't walk in sync
+        Animator zombieAnimator =
+            newZombie.GetComponentInChildren<Animator>();
+
+        if (zombieAnimator != null)
         {
-            Vector3 spawnPosition = GetRandomSpawnPosition();
-
-            GameObject newZombie = Instantiate(
-                zombiePrefab,
-                spawnPosition,
-                Quaternion.identity
-            );
-
-            // random animation timing so zombies don't walk in sync
-            Animator zombieAnimator =
-                newZombie.GetComponentInChildren<Animator>();
-
-            if (zombieAnimator != null)
-            {
-                zombieAnimator.SetFloat("CycleOffset", Random.value);
-                zombieAnimator.SetFloat("WalkSpeed", Random.Range(0.9f, 1.1f));
-            }
-
-            // turn some zombies into runners or dodgers
-            float speedMultiplier = 1f;
-            ZombieVariantType variant = ChooseVariant();
-
-            if (variant != ZombieVariantType.Normal)
-            {
-                ZombieVariant zombieVariant =
-                    newZombie.AddComponent<ZombieVariant>();
-
-                zombieVariant.Setup(variant);
-                speedMultiplier = zombieVariant.SpeedMultiplier;
-            }
-
-            NavMeshAgent agent =
-                newZombie.GetComponent<NavMeshAgent>();
-
-            if (agent != null)
-                agent.speed = currentZombieSpeed * speedMultiplier;
+            zombieAnimator.SetFloat("CycleOffset", Random.value);
+            zombieAnimator.SetFloat("WalkSpeed", Random.Range(0.9f, 1.1f));
         }
+
+        // turn it into a runner, dodger or brute
+        float speedMultiplier = 1f;
+
+        if (variant != ZombieVariantType.Normal)
+        {
+            ZombieVariant zombieVariant =
+                newZombie.AddComponent<ZombieVariant>();
+
+            zombieVariant.Setup(variant);
+            speedMultiplier = zombieVariant.SpeedMultiplier;
+        }
+
+        NavMeshAgent agent =
+            newZombie.GetComponent<NavMeshAgent>();
+
+        if (agent != null)
+            agent.speed = zombieSpeed * speedMultiplier;
     }
 
     ZombieVariantType ChooseVariant()

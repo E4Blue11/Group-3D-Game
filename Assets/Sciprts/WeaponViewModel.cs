@@ -2,11 +2,14 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 // Shows the current gun in front of the camera (goes on the player's camera).
-// PlayerShooting adds this automatically if it's missing and calls Show() / Kick().
+// PlayerShooting adds this automatically if it's missing and calls Show() / Kick() / PlayReload().
+// Also handles: walk bob, recoil, reload and switch animations, and ejected shell casings.
 public class WeaponViewModel : MonoBehaviour
 {
     const string PackPath =
         "Assets/Infima Games/Low Poly Shooter Pack - Free Sample/Prefabs/Weapons/";
+    const string PackRoot =
+        "Assets/Infima Games/Low Poly Shooter Pack - Free Sample/";
 
     [Header("Models")]
     public GameObject pistolModel;      // P_LPSP_WEP_Handgun_03
@@ -32,6 +35,21 @@ public class WeaponViewModel : MonoBehaviour
     public float fullBobSpeed = 4f;          // speed (m/s) where the bob is at full strength
     public float idleBreathAmount = 0.002f;  // tiny movement when standing still
 
+    [Header("Reload / Switch Animation")]
+    public float reloadDip = 0.08f;          // how far the gun drops while reloading
+    public float reloadTiltDown = 25f;       // degrees
+    public float reloadRoll = 30f;           // degrees, turns the gun on its side
+    public float switchDuration = 0.3f;      // time to raise a new gun
+    public float switchDrop = 0.25f;         // how far below it starts
+
+    [Header("Shell Casings")]
+    public bool ejectCasings = true;
+    public GameObject smallCasing;           // P_LPSP_Casing_Small (pistol)
+    public GameObject bigCasing;             // P_LPSP_Casing_Big (rifle)
+    public AudioClip[] casingSounds;         // clinks when a casing hits the ground
+    public float casingVolume = 0.25f;
+    public float casingLifetime = 4f;
+
     [Header("Camera")]
     public float nearClipPlane = 0.03f;     // so the gun doesn't get cut off
 
@@ -49,6 +67,10 @@ public class WeaponViewModel : MonoBehaviour
     private CharacterController playerController;
     private float bobPhase;
     private float bobBlend;                 // 0 = standing still, 1 = walking
+    private WeaponType currentType;
+    private float reloadTimer;
+    private float reloadDuration;
+    private float switchTimer;
 
 #if UNITY_EDITOR
     // fills in the models when the component is added in the editor
@@ -66,6 +88,25 @@ public class WeaponViewModel : MonoBehaviour
         if (rifleModel == null)
             rifleModel = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
                 PackPath + "P_LPSP_WEP_AR_01.prefab");
+
+        if (smallCasing == null)
+            smallCasing = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                PackRoot + "Prefabs/Casings/P_LPSP_Casing_Small.prefab");
+
+        if (bigCasing == null)
+            bigCasing = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                PackRoot + "Prefabs/Casings/P_LPSP_Casing_Big.prefab");
+
+        if (casingSounds == null || casingSounds.Length == 0)
+        {
+            casingSounds = new AudioClip[5];
+
+            for (int i = 0; i < 5; i++)
+            {
+                casingSounds[i] = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>(
+                    PackRoot + "Audio/SFX/Debris/S_Debris_Metal_0" + (i + 1) + ".wav");
+            }
+        }
     }
 #endif
 
@@ -193,7 +234,7 @@ public class WeaponViewModel : MonoBehaviour
 
         switch (weapon)
         {
-            case WeaponType.Pistol:
+            default:
                 current = pistolInstance;
                 currentBasePosition = pistolPosition;
                 currentKickAmount = pistolKick;
@@ -213,6 +254,9 @@ public class WeaponViewModel : MonoBehaviour
         }
 
         kick = 0f;
+        currentType = weapon;
+        reloadTimer = 0f;                    // switching cancels the reload animation
+        switchTimer = switchDuration;        // raise the new gun from below
 
         if (current != null)
         {
@@ -241,6 +285,112 @@ public class WeaponViewModel : MonoBehaviour
     public void Kick()
     {
         kick = 1f;
+
+        if (ejectCasings)
+            EjectCasing();
+    }
+
+    // called by PlayerShooting when a reload starts
+    public void PlayReload(float duration)
+    {
+        reloadDuration = Mathf.Max(duration, 0.1f);
+        reloadTimer = reloadDuration;
+    }
+
+    void EjectCasing()
+    {
+        if (current == null)
+            return;
+
+        GameObject casing;
+
+        if (currentType == WeaponType.Shotgun)
+            casing = CreateShotgunShell();
+        else
+            casing = CreateCasingFromPrefab(currentType == WeaponType.AssaultRifle ? bigCasing : smallCasing);
+
+        if (casing == null)
+            return;
+
+        // spawn at the gun's ejection port (or the right side of the shotgun)
+        Transform port = FindChild(current.transform, "SOCKET_Eject");
+
+        casing.transform.position = port != null
+            ? port.position
+            : current.transform.TransformPoint(new Vector3(0.04f, 0.02f, 0.05f));
+
+        casing.transform.rotation = Random.rotation;
+        casing.layer = 2;                     // Ignore Raycast, so bullets and the flashlight check skip it
+
+        Rigidbody body = casing.AddComponent<Rigidbody>();
+        body.mass = 0.02f;
+        body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+
+        // fly out to the right and up, keeping the player's own movement
+        Vector3 velocity =
+            transform.right * Random.Range(1.2f, 2f) +
+            transform.up * Random.Range(1f, 1.8f) -
+            transform.forward * 0.3f;
+
+        if (playerController != null)
+            velocity += playerController.velocity;
+
+        body.linearVelocity = velocity;
+        body.angularVelocity = Random.insideUnitSphere * 20f;
+
+        // don't bump into the player
+        Collider casingCollider = casing.GetComponent<Collider>();
+
+        if (casingCollider != null && playerController != null)
+            Physics.IgnoreCollision(casingCollider, playerController);
+
+        ShellCasing shell = casing.AddComponent<ShellCasing>();
+        shell.sounds = casingSounds;
+        shell.volume = casingVolume;
+        shell.lifetime = casingLifetime;
+    }
+
+    // copies the casing mesh from the pack (without its missing scripts)
+    GameObject CreateCasingFromPrefab(GameObject prefab)
+    {
+        if (prefab == null)
+            return null;
+
+        MeshFilter meshFilter = prefab.GetComponentInChildren<MeshFilter>();
+        MeshRenderer meshRenderer = prefab.GetComponentInChildren<MeshRenderer>();
+
+        if (meshFilter == null || meshRenderer == null)
+            return null;
+
+        GameObject casing = new GameObject("Casing");
+        casing.transform.localScale = prefab.transform.localScale;
+        casing.AddComponent<MeshFilter>().sharedMesh = meshFilter.sharedMesh;
+
+        MeshRenderer r = casing.AddComponent<MeshRenderer>();
+        r.sharedMaterials = meshRenderer.sharedMaterials;
+        r.shadowCastingMode = ShadowCastingMode.Off;
+
+        casing.AddComponent<BoxCollider>();   // sizes itself to the mesh
+        return casing;
+    }
+
+    // red shotgun shell with a brass end
+    GameObject CreateShotgunShell()
+    {
+        GameObject shell = new GameObject("ShotgunShell");
+
+        AddPart(shell, PrimitiveType.Cylinder, new Vector3(0f, 0.008f, 0f), new Vector3(0.022f, 0.022f, 0.022f), Vector3.zero, new Color(0.7f, 0.08f, 0.06f));
+        AddPart(shell, PrimitiveType.Cylinder, new Vector3(0f, -0.022f, 0f), new Vector3(0.023f, 0.009f, 0.023f), Vector3.zero, new Color(0.85f, 0.65f, 0.2f));
+
+        foreach (Collider c in shell.GetComponentsInChildren<Collider>())
+            Destroy(c);
+
+        foreach (Renderer r in shell.GetComponentsInChildren<Renderer>())
+            r.shadowCastingMode = ShadowCastingMode.Off;
+
+        BoxCollider box = shell.AddComponent<BoxCollider>();
+        box.size = new Vector3(0.022f, 0.064f, 0.022f);
+        return shell;
     }
 
     void LateUpdate()
@@ -276,12 +426,41 @@ public class WeaponViewModel : MonoBehaviour
 
         float roll = Mathf.Sin(bobPhase) * bobTilt * bobBlend;
 
-        // push back and tilt up when shooting, then settle
-        current.transform.localPosition =
-            currentBasePosition + bob + new Vector3(0f, 0f, -currentKickAmount * kick);
+        // reload: dip down, tilt and turn on its side, then come back (smooth in and out)
+        float reloadAmount = 0f;
 
+        if (reloadTimer > 0f)
+        {
+            reloadTimer -= Time.deltaTime;
+            float t = 1f - Mathf.Clamp01(reloadTimer / reloadDuration);
+            reloadAmount = Mathf.Sin(t * Mathf.PI);
+            reloadAmount = reloadAmount * reloadAmount * (3f - 2f * reloadAmount);
+        }
+
+        // switch: new gun rises from below and levels out
+        float switchAmount = 0f;
+
+        if (switchTimer > 0f)
+        {
+            switchTimer -= Time.deltaTime;
+            float t = Mathf.Clamp01(switchTimer / switchDuration);
+            switchAmount = t * t;
+        }
+
+        Vector3 offset =
+            bob +
+            new Vector3(0f, 0f, -currentKickAmount * kick) +
+            new Vector3(0f, -reloadDip * reloadAmount, 0f) +
+            new Vector3(0f, -switchDrop * switchAmount, 0f);
+
+        float pitch =
+            -currentKickAmount * 100f * kick +
+            reloadTiltDown * reloadAmount +
+            40f * switchAmount;
+
+        current.transform.localPosition = currentBasePosition + offset;
         current.transform.localRotation =
-            Quaternion.Euler(-currentKickAmount * 100f * kick, 0f, roll);
+            Quaternion.Euler(pitch, 0f, roll + reloadRoll * reloadAmount);
     }
 
     static Transform FindChild(Transform parent, string childName)

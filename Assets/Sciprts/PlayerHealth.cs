@@ -40,6 +40,10 @@ public class PlayerHealth : MonoBehaviour
         UpdateHealthUI();
         Debug.Log("Player Health: " + currentHealth);
 
+        // red flash, and heartbeat when low
+        if (GameHUD.Instance != null)
+            GameHUD.Instance.PlayerDamaged(currentHealth, maxHealth);
+
         if (currentHealth <= 0)
         {
             isDead = true;
@@ -55,6 +59,9 @@ public class PlayerHealth : MonoBehaviour
         // Restore health without exceeding the maximum
         currentHealth = Mathf.Min(currentHealth + amount, maxHealth);
         UpdateHealthUI();
+
+        if (GameHUD.Instance != null)
+            GameHUD.Instance.HealthChanged(currentHealth, maxHealth);
     }
 
     void Die()
@@ -70,6 +77,10 @@ public class PlayerHealth : MonoBehaviour
             finalWaveText.text =
                 "Wave Reached: " + waveManager.CurrentWave;
         }
+
+        // Score, kills and best score on the game over screen
+        if (GameHUD.Instance != null)
+            GameHUD.Instance.ShowFinalStats(gameOverPanel);
 
         // Show the game over screen
         if (gameOverPanel != null)

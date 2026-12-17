@@ -5,7 +5,8 @@ public enum ZombieVariantType
 {
     Normal,
     Runner,     // faster, less health
-    Dodger      // dashes side to side while chasing
+    Dodger,     // dashes side to side while chasing
+    Brute       // big, slow, lots of health, hits hard (every 5 waves)
 }
 
 // Added to a zombie by WaveManager when it spawns as a variant.
@@ -24,6 +25,15 @@ public class ZombieVariant : MonoBehaviour
     public float dodgerSpeedMultiplier = 1.1f;
     public int dodgerHealth = 8;
     public Color dodgerTint = new Color(0.6f, 0.8f, 1f);
+
+    [Header("Brute")]
+    public float bruteSpeedMultiplier = 0.7f;
+    public float bruteAnimationSpeed = 0.75f;
+    public int bruteHealth = 30;
+    public float bruteScale = 1.4f;
+    public int bruteDamage = 25;
+    public float bruteAttackRange = 2.1f;      // longer arms
+    public Color bruteTint = new Color(0.75f, 0.45f, 0.45f);
 
     [Header("Dodger Dash")]
     public float dashSpeed = 15f;             // sideways speed during a dash
@@ -74,6 +84,25 @@ public class ZombieVariant : MonoBehaviour
                     health.health = dodgerHealth;
 
                 Tint(dodgerTint);
+                break;
+
+            case ZombieVariantType.Brute:
+                SpeedMultiplier = bruteSpeedMultiplier;
+                animationSpeed = bruteAnimationSpeed;
+                transform.localScale *= bruteScale;
+
+                if (health != null)
+                    health.health = bruteHealth;
+
+                ZombieAI ai = GetComponent<ZombieAI>();
+
+                if (ai != null)
+                {
+                    ai.attackDamage = bruteDamage;
+                    ai.attackRange = bruteAttackRange;
+                }
+
+                Tint(bruteTint);
                 break;
         }
 

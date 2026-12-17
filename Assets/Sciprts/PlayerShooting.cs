@@ -489,6 +489,9 @@ public class PlayerShooting : MonoBehaviour
         isReloading = true;
         reloadTimer = reloadTime;
 
+        if (viewModel != null)
+            viewModel.PlayReload(reloadTime);
+
         if (ammoText != null)
             ammoText.text = "RELOADING...";
 
