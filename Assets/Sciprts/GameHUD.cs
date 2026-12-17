@@ -229,6 +229,21 @@ public class GameHUD : MonoBehaviour
 
         canvasRect = canvas.GetComponent<RectTransform>();
 
+        // the crosshair "+" was aligned to the top of its text box, so it sat above
+        // the real center of the screen (where bullets go); center the symbol itself
+        Transform crosshair = canvasRect.Find("Crosshair");
+
+        if (crosshair != null)
+        {
+            TMP_Text crosshairText = crosshair.GetComponent<TMP_Text>();
+
+            if (crosshairText != null)
+            {
+                crosshairText.horizontalAlignment = HorizontalAlignmentOptions.Geometry;
+                crosshairText.verticalAlignment = VerticalAlignmentOptions.Geometry;
+            }
+        }
+
         // full-screen overlays first, so the HUD text draws on top of them
         damageFlash = MakeFullScreenImage("DamageFlash", null);
         lowHealthVignette = MakeFullScreenImage("LowHealthVignette", MakeVignetteSprite());
@@ -293,8 +308,15 @@ public class GameHUD : MonoBehaviour
         text.color = Color.white;
         text.textWrappingMode = TextWrappingModes.NoWrap;
         text.raycastTarget = false;
-        text.outlineWidth = 0.15f;
-        text.outlineColor = new Color32(0, 0, 0, 200);
+
+        // the outline needs the text's material, which doesn't exist yet on a hidden
+        // object (like the game over panel before it's shown) and would crash
+        if (go.activeInHierarchy)
+        {
+            text.outlineWidth = 0.15f;
+            text.outlineColor = new Color32(0, 0, 0, 200);
+        }
+
         return text;
     }
 

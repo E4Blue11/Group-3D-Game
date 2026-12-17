@@ -78,13 +78,13 @@ public class PlayerHealth : MonoBehaviour
                 "Wave Reached: " + waveManager.CurrentWave;
         }
 
-        // Score, kills and best score on the game over screen
-        if (GameHUD.Instance != null)
-            GameHUD.Instance.ShowFinalStats(gameOverPanel);
-
         // Show the game over screen
         if (gameOverPanel != null)
             gameOverPanel.SetActive(true);
+
+        // Score, kills and best score on the game over screen (after it's shown)
+        if (GameHUD.Instance != null)
+            GameHUD.Instance.ShowFinalStats(gameOverPanel);
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;

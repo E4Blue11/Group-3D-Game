@@ -97,7 +97,16 @@ public class PlayerShooting : MonoBehaviour
             tracer.enabled = false;
 
         if (hitMarker != null)
+        {
+            // the hit marker had no image, so it showed as a solid square; draw an X instead
+            if (hitMarker.sprite == null)
+            {
+                hitMarker.sprite = MakeHitMarkerSprite();
+                hitMarker.rectTransform.sizeDelta = new Vector2(32f, 32f);
+            }
+
             hitMarker.enabled = false;
+        }
 
         // gun model in front of the camera (added automatically if it's not on the camera)
         if (playerCamera != null)
@@ -365,6 +374,39 @@ public class PlayerShooting : MonoBehaviour
         line.SetPosition(1, endPoint);
 
         Destroy(line.gameObject, tracerDuration);
+    }
+
+    // four short diagonal lines with a gap in the middle (a classic hit marker X)
+    Sprite MakeHitMarkerSprite()
+    {
+        const int size = 64;
+        Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        texture.wrapMode = TextureWrapMode.Clamp;
+
+        Color[] pixels = new Color[size * size];
+
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float dx = (x + 0.5f) / size * 2f - 1f;   // -1 to 1
+                float dy = (y + 0.5f) / size * 2f - 1f;
+
+                // distance to the nearest diagonal
+                float lineDistance = Mathf.Min(Mathf.Abs(dx - dy), Mathf.Abs(dx + dy)) / 1.414f;
+                float fromCenter = Mathf.Max(Mathf.Abs(dx), Mathf.Abs(dy));
+
+                float line = Mathf.Clamp01(1f - (lineDistance - 0.06f) / 0.04f);    // thickness + soft edge
+                float gap = Mathf.Clamp01((fromCenter - 0.3f) / 0.05f);            // empty middle
+                float ends = Mathf.Clamp01((0.95f - fromCenter) / 0.05f);          // rounded-off ends
+
+                pixels[y * size + x] = new Color(1f, 1f, 1f, line * gap * ends);
+            }
+        }
+
+        texture.SetPixels(pixels);
+        texture.Apply();
+        return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
     }
 
     void ShowHitMarker()
