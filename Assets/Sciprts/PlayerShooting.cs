@@ -45,6 +45,7 @@ public class PlayerShooting : MonoBehaviour
     [Header("Bullet Tracer")]
     public LineRenderer tracer;
     public float tracerDuration = 0.03f;
+    public Color tracerColor = new Color(0.75f, 0.75f, 0.75f, 0.35f);   // used if no tracer is assigned
 
     [Header("Sounds")]
     public AudioSource audioSource;
@@ -98,6 +99,10 @@ public class PlayerShooting : MonoBehaviour
         // turn off effects at start
         if (muzzleLight != null)
             muzzleLight.enabled = false;
+
+        // no tracer set up in the scene, so make a thin, semi-transparent grey one
+        if (tracer == null)
+            tracer = CreateDefaultTracer();
 
         if (tracer != null)
             tracer.enabled = false;
@@ -352,6 +357,36 @@ public class PlayerShooting : MonoBehaviour
         Destroy(impact, impactLifetime);
     }
 
+    LineRenderer CreateDefaultTracer()
+    {
+        LineRenderer line = new GameObject("BulletTracer").AddComponent<LineRenderer>();
+        line.useWorldSpace = true;
+        line.material = new Material(Shader.Find("Sprites/Default"));   // simple see-through shader
+        line.startWidth = 0.012f;
+        line.endWidth = 0.006f;
+        line.numCapVertices = 2;
+        line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        line.receiveShadows = false;
+
+        // faint at the gun, strongest just ahead, thinning out toward the target
+        Gradient gradient = new Gradient();
+        gradient.SetKeys(
+            new[] { new GradientColorKey(tracerColor, 0f), new GradientColorKey(tracerColor, 1f) },
+            new[]
+            {
+                new GradientAlphaKey(tracerColor.a * 0.4f, 0f),
+                new GradientAlphaKey(tracerColor.a, 0.3f),
+                new GradientAlphaKey(tracerColor.a * 0.6f, 1f)
+            });
+        line.colorGradient = gradient;
+
+        // long enough to actually see
+        if (tracerDuration < 0.05f)
+            tracerDuration = 0.05f;
+
+        return line;
+    }
+
     void ShowTracer(Vector3 endPoint)
     {
         if (tracer == null)
@@ -385,6 +420,8 @@ public class PlayerShooting : MonoBehaviour
         line.widthCurve = tracer.widthCurve;
         line.widthMultiplier = tracer.widthMultiplier;
         line.colorGradient = tracer.colorGradient;
+        line.numCapVertices = tracer.numCapVertices;
+        line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         line.useWorldSpace = true;
 
         line.positionCount = 2;
