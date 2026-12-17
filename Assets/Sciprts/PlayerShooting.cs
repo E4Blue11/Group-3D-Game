@@ -62,6 +62,11 @@ public class PlayerShooting : MonoBehaviour
     public Image hitMarker;                    
     public float hitMarkerDuration = 0.1f;
 
+    [Header("Headshots")]
+    public float headshotMultiplier = 2f;
+    [Range(0f, 1f)] public float headshotHeight = 0.72f;   // top 28% of the zombie's hitbox counts as the head
+    public Color headshotMarkerColor = new Color(1f, 0.85f, 0.2f);
+
     [Header("Shotgun")]
     public int shotgunPellets = 6;
     public float shotgunSpread = 10f;          // max angle (degrees) a pellet can go off center
@@ -69,6 +74,7 @@ public class PlayerShooting : MonoBehaviour
     private float muzzleLightTimer;
     private float tracerTimer;
     private float hitMarkerTimer;
+    private Color hitMarkerColor;
     private Vector3 cameraStartLocalPos;
     private Vector3 cameraKickOffset;
 
@@ -105,8 +111,13 @@ public class PlayerShooting : MonoBehaviour
                 hitMarker.rectTransform.sizeDelta = new Vector2(32f, 32f);
             }
 
+            hitMarkerColor = hitMarker.color;
             hitMarker.enabled = false;
         }
+
+        // footstep sounds (added automatically if they're not on the player)
+        if (GetComponent<PlayerFootsteps>() == null)
+            gameObject.AddComponent<PlayerFootsteps>();
 
         // gun model in front of the camera (added automatically if it's not on the camera)
         if (playerCamera != null)
@@ -198,32 +209,30 @@ public class PlayerShooting : MonoBehaviour
             new Vector3(0.5f, 0.5f, 0f)
         );
 
-        bool hitZombie = false;
+        // 0 = miss, 1 = hit, 2 = headshot
+        int bestHit = 0;
 
         if (currentWeapon == WeaponType.Shotgun)
         {
             // shotgun fires several pellets in a cone, each one can hit a different zombie
             for (int i = 0; i < shotgunPellets; i++)
-            {
-                if (FireBullet(GetSpreadRay(ray, shotgunSpread), i == 0))
-                    hitZombie = true;
-            }
+                bestHit = Mathf.Max(bestHit, FireBullet(GetSpreadRay(ray, shotgunSpread), i == 0));
         }
         else
         {
-            hitZombie = FireBullet(ray, true);
+            bestHit = FireBullet(ray, true);
         }
 
-        if (hitZombie)
-            ShowHitMarker();
+        if (bestHit > 0)
+            ShowHitMarker(bestHit == 2);
     }
 
-    // fires one bullet (or pellet), returns true if it hit a zombie
-    bool FireBullet(Ray ray, bool useMainTracer)
+    // fires one bullet (or pellet): returns 0 = miss, 1 = hit a zombie, 2 = headshot
+    int FireBullet(Ray ray, bool useMainTracer)
     {
         // where the tracer ends if we miss
         Vector3 endPoint = ray.origin + ray.direction * range;
-        bool hitZombie = false;
+        int result = 0;
 
         // check if the bullet hits something
         // ignore trigger colliders (pickups) so they don't eat bullets
@@ -245,9 +254,18 @@ public class PlayerShooting : MonoBehaviour
                     flash.Flash();
 
                 SpawnImpact(bloodImpactPrefab, hit);
-                hitZombie = true;
+                BloodSplats.Spawn(hit.point, ray.direction);
 
-                zombie.TakeDamage(damage);
+                // head = the top part of the zombie's hitbox
+                Bounds box = hit.collider.bounds;
+                bool headshot = hit.point.y >= box.min.y + box.size.y * headshotHeight;
+
+                int finalDamage = headshot
+                    ? Mathf.RoundToInt(damage * headshotMultiplier)
+                    : damage;
+
+                result = headshot ? 2 : 1;
+                zombie.TakeDamage(finalDamage, headshot);
             }
             else
             {
@@ -260,7 +278,7 @@ public class PlayerShooting : MonoBehaviour
         else
             ShowExtraTracer(endPoint);
 
-        return hitZombie;
+        return result;
     }
 
     // random direction inside a cone around the center ray
@@ -409,10 +427,14 @@ public class PlayerShooting : MonoBehaviour
         return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
     }
 
-    void ShowHitMarker()
+    void ShowHitMarker(bool headshot)
     {
         if (hitMarker == null)
             return;
+
+        // headshots: gold and a bit bigger
+        hitMarker.color = headshot ? headshotMarkerColor : hitMarkerColor;
+        hitMarker.rectTransform.localScale = Vector3.one * (headshot ? 1.4f : 1f);
 
         hitMarker.enabled = true;
         hitMarkerTimer = hitMarkerDuration;

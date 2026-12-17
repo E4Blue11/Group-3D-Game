@@ -74,7 +74,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 40cb2a4f0cc9f1343972af17ea818f4b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ZombieHealth
-  health: 6
+  health: 8
   healthPackPrefab: {fileID: 3971530727646873644, guid: 63227ce4fbc132249a79c66fea8d2032, type: 3}
   ammoPackPrefab: {fileID: 1645393552931248400, guid: b6cae9861685cb9469bba4ae435d2b79, type: 3}
   healthDropChance: 0.15

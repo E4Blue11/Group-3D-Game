@@ -15,6 +15,7 @@ public class GameHUD : MonoBehaviour
     public int dodgerPoints = 200;
     public int brutePoints = 500;
     public int waveBonusPerWave = 50;          // clearing wave 4 gives +200
+    public int headshotKillBonus = 50;         // extra points when the killing shot is a headshot
 
     [Header("Damage Feedback")]
     public Color damageFlashColor = new Color(0.8f, 0f, 0f, 0.45f);
@@ -67,6 +68,16 @@ public class GameHUD : MonoBehaviour
 
     public void AddKill(ZombieVariantType type)
     {
+        AddKill(type, Vector3.zero, false, false);
+    }
+
+    public void AddKill(ZombieVariantType type, Vector3 position, bool headshot)
+    {
+        AddKill(type, position, headshot, true);
+    }
+
+    void AddKill(ZombieVariantType type, Vector3 position, bool headshot, bool showPopup)
+    {
         int points = normalPoints;
 
         switch (type)
@@ -76,10 +87,24 @@ public class GameHUD : MonoBehaviour
             case ZombieVariantType.Brute: points = brutePoints; break;
         }
 
+        if (headshot)
+            points += headshotKillBonus;
+
         Score += points;
         Kills++;
         scorePunch = 1f;
         UpdateScoreUI();
+
+        // floating "+100" above where the zombie died
+        if (showPopup)
+        {
+            Vector3 popupPosition = position + Vector3.up * 1.2f;   // zombie root is 1 m off the ground
+
+            if (headshot)
+                FloatingText.Spawn("+" + points + "  HEADSHOT", popupPosition, new Color(1f, 0.85f, 0.2f), 4.5f);
+            else
+                FloatingText.Spawn("+" + points, popupPosition, Color.white, 4f);
+        }
     }
 
     public void WaveCleared(int wave)

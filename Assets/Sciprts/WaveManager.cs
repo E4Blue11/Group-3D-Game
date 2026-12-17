@@ -188,6 +188,9 @@ public class WaveManager : MonoBehaviour
             agent.speed = zombieSpeed * speedMultiplier;
 
         CenterHitbox(newZombie);
+
+        // climb out of the ground (after the hitbox is measured)
+        newZombie.AddComponent<ZombieRise>();
     }
 
     // The zombie model is offset from the root, so the capsule collider (the hitbox)

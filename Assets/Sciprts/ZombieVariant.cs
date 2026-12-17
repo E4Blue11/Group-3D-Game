@@ -17,19 +17,19 @@ public class ZombieVariant : MonoBehaviour
     [Header("Runner")]
     public float runnerSpeedMultiplier = 1.9f;
     public float runnerAnimationSpeed = 1.75f;   // so the legs keep up with the speed
-    public int runnerHealth = 2;
+    public int runnerHealth = 3;
     public float runnerScale = 0.9f;
     public Color runnerTint = new Color(1f, 0.7f, 0.55f);
 
     [Header("Dodger")]
     public float dodgerSpeedMultiplier = 1.1f;
-    public int dodgerHealth = 8;
+    public int dodgerHealth = 10;
     public Color dodgerTint = new Color(0.6f, 0.8f, 1f);
 
     [Header("Brute")]
     public float bruteSpeedMultiplier = 0.7f;
     public float bruteAnimationSpeed = 0.75f;
-    public int bruteHealth = 30;
+    public int bruteHealth = 36;
     public float bruteScale = 1.4f;
     public int bruteDamage = 25;
     public float bruteAttackRange = 2.1f;      // longer arms

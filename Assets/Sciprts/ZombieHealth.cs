@@ -22,6 +22,11 @@ public class ZombieHealth : MonoBehaviour
 
     public void TakeDamage(int damage)
     {
+        TakeDamage(damage, false);
+    }
+
+    public void TakeDamage(int damage, bool headshot)
+    {
         if (isDead)
             return;
 
@@ -35,7 +40,10 @@ public class ZombieHealth : MonoBehaviour
             if (GameHUD.Instance != null)
             {
                 ZombieVariant variant = GetComponent<ZombieVariant>();
-                GameHUD.Instance.AddKill(variant != null ? variant.Type : ZombieVariantType.Normal);
+                GameHUD.Instance.AddKill(
+                    variant != null ? variant.Type : ZombieVariantType.Normal,
+                    transform.position,
+                    headshot);
             }
 
             TryDropItem();
