@@ -56,6 +56,10 @@ public class GameHUD : MonoBehaviour
         Instance = this;
         BuildUI();
         BuildHeartbeat();
+
+        // sensitivity and volume sliders on the pause menu
+        if (GetComponent<SettingsMenu>() == null)
+            gameObject.AddComponent<SettingsMenu>();
     }
 
     void OnDestroy()
