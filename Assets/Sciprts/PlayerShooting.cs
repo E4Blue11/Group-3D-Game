@@ -217,7 +217,9 @@ public class PlayerShooting : MonoBehaviour
         bool hitZombie = false;
 
         // check if the bullet hits something
-        if (Physics.Raycast(ray, out RaycastHit hit, range))
+        // ignore trigger colliders (pickups) so they don't eat bullets
+        if (Physics.Raycast(ray, out RaycastHit hit, range,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
         {
             endPoint = hit.point;
 
@@ -425,7 +427,7 @@ public class PlayerShooting : MonoBehaviour
         {
             case WeaponType.Pistol:
                 damage = 2;
-                range = 6f;
+                range = 20f;
                 fireRate = 0.35f;
 
                 magazineSize = 12;
@@ -436,7 +438,7 @@ public class PlayerShooting : MonoBehaviour
 
             case WeaponType.AssaultRifle:
                 damage = 2;
-                range = 8f;
+                range = 30f;
                 fireRate = 0.12f;
 
                 magazineSize = 30;
@@ -447,7 +449,7 @@ public class PlayerShooting : MonoBehaviour
 
             case WeaponType.Shotgun:
                 damage = 2;                 // per pellet
-                range = 4f;
+                range = 10f;
                 fireRate = 0.8f;
 
                 magazineSize = 8;

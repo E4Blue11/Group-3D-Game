@@ -186,6 +186,30 @@ public class WaveManager : MonoBehaviour
 
         if (agent != null)
             agent.speed = zombieSpeed * speedMultiplier;
+
+        CenterHitbox(newZombie);
+    }
+
+    // The zombie model is offset from the root, so the capsule collider (the hitbox)
+    // didn't line up with the body and shots on one side went through.
+    // This moves the capsule to the middle of the visible model.
+    void CenterHitbox(GameObject zombie)
+    {
+        CapsuleCollider capsule = zombie.GetComponent<CapsuleCollider>();
+        Renderer[] renderers = zombie.GetComponentsInChildren<Renderer>();
+
+        if (capsule == null || renderers.Length == 0)
+            return;
+
+        Bounds bounds = renderers[0].bounds;
+
+        foreach (Renderer r in renderers)
+            bounds.Encapsulate(r.bounds);
+
+        Vector3 localCenter = zombie.transform.InverseTransformPoint(bounds.center);
+
+        // only move it sideways (not forward, the arms stick out in front), keep the height the same
+        capsule.center = new Vector3(localCenter.x, capsule.center.y, capsule.center.z);
     }
 
     ZombieVariantType ChooseVariant()

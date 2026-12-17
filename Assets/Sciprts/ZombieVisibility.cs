@@ -65,7 +65,9 @@ public class ZombieVisibility : MonoBehaviour
             flashlight.position,
             direction.normalized,
             out RaycastHit hit,
-            distance))
+            distance,
+            Physics.DefaultRaycastLayers,
+            QueryTriggerInteraction.Ignore))
         {
             return hit.collider.GetComponentInParent<ZombieVisibility>() == this;
         }
